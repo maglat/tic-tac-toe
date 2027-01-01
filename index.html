@@ -159,11 +159,54 @@
         padding: clamp(5px, .9vmin, 8px) clamp(12px, 2.2vmin, 20px);
         border-radius: 999px; font-size: clamp(11px, 1.8vmin, 15px); font-weight: 600;
         flex-wrap: wrap;
+        transition: border-color .25s ease, box-shadow .25s ease;
     }
-    .turn { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .turn-dot { width: clamp(9px, 1.5vmin, 12px); height: clamp(9px, 1.5vmin, 12px); border-radius: 50%; background: var(--p1); box-shadow: 0 0 10px var(--p1); transition: background .2s, box-shadow .2s; }
-    .turn-dot.x { background: var(--p1); box-shadow: 0 0 10px var(--p1); }
-    .turn-dot.o { background: var(--p2); box-shadow: 0 0 10px var(--p2); }
+    .status-bar.turn-x {
+        border-color: var(--p1);
+        box-shadow: 0 0 calc(var(--board-size) * .016) color-mix(in srgb, var(--p1) 45%, transparent);
+    }
+    .status-bar.turn-o {
+        border-color: var(--p2);
+        box-shadow: 0 0 calc(var(--board-size) * .016) color-mix(in srgb, var(--p2) 45%, transparent);
+    }
+    .turn-badges { display: flex; align-items: center; gap: clamp(4px, .9vmin, 8px); }
+    .player-chip {
+        display: flex; align-items: center; gap: clamp(4px, .8vmin, 7px);
+        padding: clamp(2px, .5vmin, 4px) clamp(7px, 1.2vmin, 10px) clamp(2px, .5vmin, 4px) clamp(2px, .5vmin, 4px);
+        border-radius: 999px;
+        border: 1px solid rgba(255,255,255,.18);
+        background: rgba(255,255,255,.06);
+        opacity: .42; filter: saturate(.55);
+        transition: opacity .25s ease, transform .25s ease, border-color .25s ease, background .25s ease, box-shadow .25s ease, filter .25s ease;
+    }
+    .player-chip.x { --chip-color: var(--p1); }
+    .player-chip.o { --chip-color: var(--p2); }
+    .chip-mark {
+        width: clamp(22px, 3.4vmin, 30px); height: clamp(22px, 3.4vmin, 30px);
+        border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        font-weight: 800; font-size: clamp(12px, 1.9vmin, 16px);
+        color: #14102d; background: var(--chip-color);
+        box-shadow: 0 0 8px var(--chip-color);
+    }
+    .chip-name { font-size: clamp(10px, 1.5vmin, 12px); font-weight: 700; white-space: nowrap; }
+    .player-chip.active {
+        opacity: 1; filter: none;
+        border-color: var(--chip-color);
+        background: color-mix(in srgb, var(--chip-color) 24%, rgba(20,16,45,.45));
+        box-shadow: 0 0 calc(var(--board-size) * .016) var(--chip-color);
+        transform: scale(1.07);
+        animation: chipPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes chipPulse {
+        0%, 100% { box-shadow: 0 0 calc(var(--board-size) * .01) var(--chip-color); }
+        50%      { box-shadow: 0 0 calc(var(--board-size) * .028) var(--chip-color); }
+    }
+    .status-text {
+        font-size: clamp(12px, 2vmin, 16px); font-weight: 800; white-space: nowrap;
+        color: var(--p1); transition: color .25s ease;
+    }
+    .status-bar.turn-x .status-text { color: var(--p1); }
+    .status-bar.turn-o .status-text { color: var(--p2); }
     .score { color: rgba(255,255,255,.82); white-space: nowrap; }
     .score b { font-weight: 800; color: #fff; }
 
@@ -193,6 +236,12 @@
     }
     .board.turn-x { --turn-color: var(--p1); }
     .board.turn-o { --turn-color: var(--p2); }
+    .board.turn-x, .board.turn-o {
+        box-shadow:
+            0 20px 60px rgba(0,0,0,.35),
+            inset 0 0 calc(var(--board-size) * .05) rgba(255,255,255,.05),
+            0 0 calc(var(--board-size) * .022) color-mix(in srgb, var(--turn-color) 38%, transparent);
+    }
 
     .classic-board {
         display: grid;
@@ -406,8 +455,18 @@
         </header>
 
         <div class="subbar">
-            <div class="status-bar glass">
-                <span class="turn"><span class="turn-dot x" id="turn-dot"></span><span id="status-text">X ist am Zug</span></span>
+            <div class="status-bar glass turn-x" id="status-bar">
+                <div class="turn-badges">
+                    <div class="player-chip x active" id="chip-x">
+                        <span class="chip-mark">X</span>
+                        <span class="chip-name" id="name-x">Spieler X</span>
+                    </div>
+                    <div class="player-chip o" id="chip-o">
+                        <span class="chip-mark">O</span>
+                        <span class="chip-name" id="name-o">Spieler O</span>
+                    </div>
+                </div>
+                <span class="status-text" id="status-text">X ist am Zug</span>
                 <span class="score">X <b id="score-x">0</b> · Remis <b id="score-d">0</b> · O <b id="score-o">0</b></span>
             </div>
             <div class="difficulty-switch glass" id="difficulty-wrap">
@@ -726,8 +785,14 @@
 
     /* ---------- Status / Scores ---------- */
     function updateStatus() {
-        const dot = $('turn-dot');
-        dot.className = `turn-dot ${state.current === 'X' ? 'x' : 'o'}`;
+        const activeX = state.current === 'X' && !state.gameOver;
+        const activeO = state.current === 'O' && !state.gameOver;
+        $('chip-x').classList.toggle('active', activeX);
+        $('chip-o').classList.toggle('active', activeO);
+        $('name-x').textContent = state.mode === 'ai' ? 'Du' : 'Spieler X';
+        $('name-o').textContent = state.mode === 'ai' ? 'KI' : 'Spieler O';
+        $('status-bar').classList.toggle('turn-x', state.current === 'X');
+        $('status-bar').classList.toggle('turn-o', state.current === 'O');
 
         let text = '';
         if (state.gameOver) {
