@@ -794,14 +794,15 @@
 
     /* ---------- Status / Scores ---------- */
     function updateStatus() {
-        const activeX = state.current === 'X' && !state.gameOver;
-        const activeO = state.current === 'O' && !state.gameOver;
+        const currentPlayer = state.mode === 'ultimate' && state.ultimate ? state.ultimate.current : state.current;
+        const activeX = currentPlayer === 'X' && !state.gameOver;
+        const activeO = currentPlayer === 'O' && !state.gameOver;
         $('chip-x').classList.toggle('active', activeX);
         $('chip-o').classList.toggle('active', activeO);
         $('name-x').textContent = state.mode === 'ai' ? 'Du' : 'Spieler X';
         $('name-o').textContent = state.mode === 'ai' ? 'KI' : 'Spieler O';
-        $('status-bar').classList.toggle('turn-x', state.current === 'X');
-        $('status-bar').classList.toggle('turn-o', state.current === 'O');
+        $('status-bar').classList.toggle('turn-x', currentPlayer === 'X');
+        $('status-bar').classList.toggle('turn-o', currentPlayer === 'O');
 
         let text = '';
         if (state.gameOver) {
@@ -822,8 +823,8 @@
         $('status-text').textContent = text;
 
         const boardEl = $('board');
-        boardEl.classList.toggle('turn-x', state.current === 'X');
-        boardEl.classList.toggle('turn-o', state.current === 'O');
+        boardEl.classList.toggle('turn-x', currentPlayer === 'X');
+        boardEl.classList.toggle('turn-o', currentPlayer === 'O');
     }
 
     function updateScores() {
